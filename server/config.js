@@ -35,6 +35,8 @@ export const config = {
   adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
   adminPasswordHash: (process.env.ADMIN_PASSWORD_HASH || '').trim(),
   sessionSecret: (process.env.SESSION_SECRET || '').trim(),
+  tursoDatabaseUrl: (process.env.TURSO_DATABASE_URL || '').trim(),
+  tursoAuthToken: (process.env.TURSO_AUTH_TOKEN || '').trim(),
   sessionTtlMs: 1000 * 60 * 60 * 24 * 7, // 7 days
   allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://localhost:3001')
     .split(',')

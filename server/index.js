@@ -114,15 +114,15 @@ function buildCookie(token, maxAgeSec, req) {
   return parts.join('; ')
 }
 
-function getAuthenticatedSession(req) {
+async function getAuthenticatedSession(req) {
   const cookies = parseCookies(req.headers.cookie || '')
   const rawToken = cookies[SESSION_COOKIE]
   if (!rawToken || rawToken.length < 20) return null
-  return getSession(hashToken(rawToken))
+  return await getSession(hashToken(rawToken))
 }
 
-function requireAdmin(req, res) {
-  const session = getAuthenticatedSession(req)
+async function requireAdmin(req, res) {
+  const session = await getAuthenticatedSession(req)
   if (!session) {
     sendJson(res, 401, { error: 'Authentication required.' })
     return null
@@ -189,11 +189,11 @@ const server = http.createServer(async (req, res) => {
       }
 
       const sinceIso = new Date(Date.now() - 5 * 60 * 1000).toISOString()
-      if (hasRecentDuplicate({ ...check.data, sinceIso })) {
+      if (await hasRecentDuplicate({ ...check.data, sinceIso })) {
         return sendJson(res, 409, { error: 'This message was already submitted recently.' })
       }
 
-      const saved = insertMessage({
+      const saved = await insertMessage({
         ...check.data,
         ipHash: hashIp(ip, config.sessionSecret || 'contact'),
       })
@@ -225,7 +225,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       const token = generateSessionToken()
-      createSession(hashToken(token), config.adminEmail, config.sessionTtlMs)
+      await createSession(hashToken(token), config.adminEmail, config.sessionTtlMs)
       return sendJson(
         res,
         200,
@@ -238,62 +238,62 @@ const server = http.createServer(async (req, res) => {
     if (method === 'POST' && pathname === '/api/admin/logout') {
       const cookies = parseCookies(req.headers.cookie || '')
       if (cookies[SESSION_COOKIE]) {
-        deleteSession(hashToken(cookies[SESSION_COOKIE]))
+        await deleteSession(hashToken(cookies[SESSION_COOKIE]))
       }
       return sendJson(res, 200, { ok: true }, { 'Set-Cookie': buildCookie('', 0, req) })
     }
 
     // Admin Session Check
     if (method === 'GET' && pathname === '/api/admin/me') {
-      const session = requireAdmin(req, res)
+      const session = await requireAdmin(req, res)
       if (!session) return
-      return sendJson(res, 200, { ok: true, email: session.admin_email, counts: getCounts() })
+      return sendJson(res, 200, { ok: true, email: session.admin_email, counts: await getCounts() })
     }
 
     // List Admin Messages
     if (method === 'GET' && pathname === '/api/admin/messages') {
-      if (!requireAdmin(req, res)) return
+      if (!(await requireAdmin(req, res))) return
       const folderParam = (url.searchParams.get('folder') || 'all').toLowerCase()
       const folder = ['all', 'unread', 'read', 'trash'].includes(folderParam) ? folderParam : 'all'
       const q = (url.searchParams.get('q') || '').slice(0, 120)
       return sendJson(res, 200, {
-        messages: listMessages({ folder, q }),
-        counts: getCounts(),
+        messages: await listMessages({ folder, q }),
+        counts: await getCounts(),
       })
     }
 
     // Single Message Routes: /api/admin/messages/:id
     const msgMatch = pathname.match(/^\/api\/admin\/messages\/(\d+)$/)
     if (msgMatch) {
-      if (!requireAdmin(req, res)) return
+      if (!(await requireAdmin(req, res))) return
       const id = Number(msgMatch[1])
 
       if (method === 'GET') {
-        const msg = getMessageById(id)
+        const msg = await getMessageById(id)
         if (!msg) return sendJson(res, 404, { error: 'Message not found.' })
-        return sendJson(res, 200, { message: msg, counts: getCounts() })
+        return sendJson(res, 200, { message: msg, counts: await getCounts() })
       }
 
       if (method === 'PATCH') {
         const body = await readJsonBody(req, 4 * 1024)
-        const updated = updateMessageFlags(id, {
+        const updated = await updateMessageFlags(id, {
           isRead: typeof body?.isRead === 'boolean' ? body.isRead : undefined,
           isTrashed: typeof body?.isTrashed === 'boolean' ? body.isTrashed : undefined,
         })
         if (!updated) return sendJson(res, 404, { error: 'Message not found.' })
-        return sendJson(res, 200, { message: updated, counts: getCounts() })
+        return sendJson(res, 200, { message: updated, counts: await getCounts() })
       }
 
       if (method === 'DELETE') {
         const permanent = url.searchParams.get('permanent') === 'true'
         if (permanent) {
-          const removed = deleteMessagePermanently(id)
+          const removed = await deleteMessagePermanently(id)
           if (!removed) return sendJson(res, 404, { error: 'Message not found.' })
-          return sendJson(res, 200, { ok: true, deleted: true, counts: getCounts() })
+          return sendJson(res, 200, { ok: true, deleted: true, counts: await getCounts() })
         }
-        const trashed = updateMessageFlags(id, { isTrashed: true })
+        const trashed = await updateMessageFlags(id, { isTrashed: true })
         if (!trashed) return sendJson(res, 404, { error: 'Message not found.' })
-        return sendJson(res, 200, { ok: true, message: trashed, counts: getCounts() })
+        return sendJson(res, 200, { ok: true, message: trashed, counts: await getCounts() })
       }
     }
 

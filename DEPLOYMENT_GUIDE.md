@@ -147,7 +147,8 @@ Do **not** commit `server/.env`. Set these securely in your hosting provider's e
 
 Copy and paste this along with this document:
 
-> "I built my portfolio using React 18 + Vite 6 + a zero-dependency Node.js 24 backend with built-in `node:sqlite` (`server/index.js` serves both `/api/*` and the built `dist/` folder). Please give me exact step-by-step instructions to deploy this as a single web service with:
+> "I built my portfolio using React 18 + Vite 6 + a zero-dependency Node.j
+s 24 backend with built-in `node:sqlite` (`server/index.js` serves both `/api/*` and the built `dist/` folder). Please give me exact step-by-step instructions to deploy this as a single web service with:
 > 1. Node.js 24 runtime,
 > 2. A persistent disk/volume for `server/data/inbox.db` so messages survive redeploys,
 > 3. Secure environment variables (`ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `NODE_ENV=production`, `ALLOWED_ORIGINS`),
